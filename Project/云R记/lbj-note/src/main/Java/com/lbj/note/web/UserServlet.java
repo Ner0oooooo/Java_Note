@@ -12,8 +12,12 @@ import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
+import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.Random;
 
 
 // 加上 WebServlet 的注解 路径就是 /user
@@ -51,6 +55,12 @@ public class UserServlet extends HttpServlet {
         } else if ("updateUser".equals(actionName)) {
             // 修改用户信息
             updateUser(request, response);
+        } else if ("getVerifyCode".equals(actionName)) {
+            // 获取验证码
+            getVerifyCode(request, response);
+        } else if ("updatePwd".equals(actionName)) {
+            // 修改密码
+            updatePwd(request, response);
         }
 
     }
@@ -228,6 +238,140 @@ public class UserServlet extends HttpServlet {
         // 2. 将resultInfo对象存到request作用域中
         request.setAttribute("resultInfo", resultInfo);
         // 3. 请求转发跳转到个人中心页面 （user?actionName=userCenter）
+        request.getRequestDispatcher("user?actionName=userCenter").forward(request, response);
+    }
+
+    /**
+     * 生成验证码
+     * @param request
+     * @param response
+     */
+    private void getVerifyCode(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        // 验证码图片的宽度和高度
+        int width = 100;
+        int height = 34;
+        // 创建BufferedImage对象
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        // 获取Graphics2D对象
+        Graphics2D g = image.createGraphics();
+        // 设置背景色
+        g.setColor(Color.WHITE);
+        g.fillRect(0, 0, width, height);
+        // 设置边框
+        g.setColor(Color.GRAY);
+        g.drawRect(0, 0, width - 1, height - 1);
+        // 生成随机验证码
+        String verifyCode = generateVerifyCode(4);
+        // 将验证码存储在Session中
+        HttpSession session = request.getSession();
+        session.setAttribute("verifyCode", verifyCode);
+        // 设置字体
+        g.setFont(new Font("Arial", Font.BOLD, 18));
+        // 设置随机颜色
+        Random random = new Random();
+        for (int i = 0; i < verifyCode.length(); i++) {
+            g.setColor(new Color(random.nextInt(255), random.nextInt(255), random.nextInt(255)));
+            g.drawString(String.valueOf(verifyCode.charAt(i)), 20 * i + 15, 20);
+        }
+        // 添加干扰线
+        for (int i = 0; i < 5; i++) {
+            g.setColor(new Color(random.nextInt(255), random.nextInt(255), random.nextInt(255)));
+            g.drawLine(random.nextInt(width), random.nextInt(height), random.nextInt(width), random.nextInt(height));
+        }
+        // 释放资源
+        g.dispose();
+        // 设置响应类型
+        response.setContentType("image/jpeg");
+        // 输出图片
+        javax.imageio.ImageIO.write(image, "jpeg", response.getOutputStream());
+    }
+
+    /**
+     * 生成随机验证码
+     * @param length 验证码长度
+     * @return 随机验证码
+     */
+    private String generateVerifyCode(int length) {
+        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        Random random = new Random();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < length; i++) {
+            sb.append(chars.charAt(random.nextInt(chars.length())));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * 修改密码
+     * @param request
+     * @param response
+     */
+    private void updatePwd(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        // 1. 获取参数
+        String oldPwd = request.getParameter("oldPwd");
+        String newPwd = request.getParameter("newPwd");
+        String confirmPwd = request.getParameter("confirmPwd");
+        String verifyCode = request.getParameter("verifyCode");
+
+        // 2. 从Session中获取用户对象和验证码
+        HttpSession session = request.getSession();
+        User user = (User) session.getAttribute("user");
+        String sessionVerifyCode = (String) session.getAttribute("verifyCode");
+
+        // 3. 创建ResultInfo对象
+        ResultInfo<User> resultInfo = new ResultInfo<>();
+
+        // 4. 验证验证码
+        if (StrUtil.isBlank(verifyCode) || !verifyCode.equalsIgnoreCase(sessionVerifyCode)) {
+            resultInfo.setCode(0);
+            resultInfo.setMsg("验证码错误！");
+            // 将resultInfo对象存到request作用域中
+            request.setAttribute("resultInfo", resultInfo);
+            // 请求转发跳转到个人中心页面
+            request.getRequestDispatcher("user?actionName=userCenter").forward(request, response);
+            return;
+        }
+
+        // 5. 验证原密码
+        if (StrUtil.isBlank(oldPwd)) {
+            resultInfo.setCode(0);
+            resultInfo.setMsg("原密码不能为空！");
+            // 将resultInfo对象存到request作用域中
+            request.setAttribute("resultInfo", resultInfo);
+            // 请求转发跳转到个人中心页面
+            request.getRequestDispatcher("user?actionName=userCenter").forward(request, response);
+            return;
+        }
+
+        // 6. 验证新密码强度
+        if (StrUtil.isBlank(newPwd) || !newPwd.matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)[a-zA-Z\\d]{8,}$")) {
+            resultInfo.setCode(0);
+            resultInfo.setMsg("密码至少8位，包含大小写字母和数字！");
+            // 将resultInfo对象存到request作用域中
+            request.setAttribute("resultInfo", resultInfo);
+            // 请求转发跳转到个人中心页面
+            request.getRequestDispatcher("user?actionName=userCenter").forward(request, response);
+            return;
+        }
+
+        // 7. 验证确认密码
+        if (StrUtil.isBlank(confirmPwd) || !confirmPwd.equals(newPwd)) {
+            resultInfo.setCode(0);
+            resultInfo.setMsg("两次输入的密码不一致！");
+            // 将resultInfo对象存到request作用域中
+            request.setAttribute("resultInfo", resultInfo);
+            // 请求转发跳转到个人中心页面
+            request.getRequestDispatcher("user?actionName=userCenter").forward(request, response);
+            return;
+        }
+
+        // 8. 调用Service层的方法，更新密码
+        resultInfo = userService.updatePwd(oldPwd, newPwd, user.getUserId());
+
+        // 9. 将resultInfo对象存到request作用域中
+        request.setAttribute("resultInfo", resultInfo);
+
+        // 10. 请求转发跳转到个人中心页面
         request.getRequestDispatcher("user?actionName=userCenter").forward(request, response);
     }
 
