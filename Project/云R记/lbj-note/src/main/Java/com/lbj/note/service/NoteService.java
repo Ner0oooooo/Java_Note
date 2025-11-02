@@ -13,9 +13,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.lbj.note.dao.AttachmentDao;
+import com.lbj.note.po.Attachment;
+import java.io.File;
+
 
 public class NoteService {
     private NoteDao noteDao = new NoteDao();
+    private AttachmentDao attachmentDao = new AttachmentDao();
 
     /**
      * 添加或修改云记
@@ -180,20 +185,43 @@ public class NoteService {
     /**
      * 删除云记
          1. 判断参数
-         2. 调用Dao层的更新方法，返回受影响的行数
-         3. 判断受影响的行数是否大于0
+         2. 删除所有相关附件
+         3. 调用Dao层的更新方法，返回受影响的行数
+         4. 判断受影响的行数是否大于0
             如果大于0，返回1；否则返回0
      * @param noteId
+     * @param realPath
      * @return
      */
-    public Integer deleteNote(String noteId) {
+    public Integer deleteNote(String noteId, String realPath) {
         // 1. 判断参数
-        if (StrUtil.isBlank(noteId)) {
+        if (StrUtil.isBlank(noteId) || StrUtil.isBlank(realPath)) {
             return 0;
         }
-        // 2. 调用Dao层的更新方法，返回受影响的行数
+
+        int id;
+        try {
+            id = Integer.parseInt(noteId);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+
+        // 2. 删除所有相关附件
+        List<Attachment> attachments = attachmentDao.findAttachmentsByNoteId(id);
+        if (attachments != null && !attachments.isEmpty()) {
+            for (Attachment attachment : attachments) {
+                String filePath = realPath + File.separator + attachment.getFilePath();
+                File file = new File(filePath);
+                if (file.exists()) {
+                    file.delete();
+                }
+            }
+            attachmentDao.deleteAttachmentsByNoteId(id);
+        }
+
+        // 3. 调用Dao层的更新方法，返回受影响的行数
         int row = noteDao.deleteNoteById(noteId);
-        // 3. 判断受影响的行数是否大于0
+        // 4. 判断受影响的行数是否大于0
         if (row > 0) { //如果大于0，返回1；否则返回0
             return 1;
         }

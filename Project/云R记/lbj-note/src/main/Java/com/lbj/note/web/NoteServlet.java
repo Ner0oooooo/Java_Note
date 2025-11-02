@@ -55,7 +55,8 @@ public class NoteServlet extends HttpServlet {
         String noteId = request.getParameter("noteId");
 
         // 2. 调用Service层删除方法，返回状态码 （1=成功，0=失败）
-        Integer code = noteService.deleteNote(noteId);
+        String realPath = getServletContext().getRealPath("/");
+        Integer code = noteService.deleteNote(noteId, realPath);
 
         // 3. 通过流将结果响应给ajax的回调函数 （输出字符串）
         response.getWriter().write(code + "");
