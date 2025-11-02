@@ -101,7 +101,7 @@ public class NoteService {
      * @return
      */
     public Page<Note> findNoteListByPage(String pageNumStr, String pageSizeStr, Integer userId,
-                                         String title, String date, String typeId) {
+                                         String title, String date, String typeId, int isDeleted) {
         // 设置分页参数的默认值
         Integer pageNum = 1; // 默认当前页是第一页
         Integer pageSize = 5; // 默认每页显示5条数据
@@ -117,7 +117,7 @@ public class NoteService {
         }
 
         // 2. 查询当前登录用户的云记数量，返回总记录数 （long类型）
-        long count = noteDao.findNoteCount(userId, title, date, typeId);
+        long count = noteDao.findNoteCount(userId, title, date, typeId, isDeleted);
 
         // 3. 判断总记录数是否大于0
         if (count < 1) {
@@ -130,7 +130,7 @@ public class NoteService {
         Integer index = (pageNum - 1) * pageSize;
 
         // 5. 查询当前登录用户下当前页的数据列表，返回note集合
-        List<Note> noteList = noteDao.findNoteListByPage(userId, index, pageSize, title, date, typeId);
+        List<Note> noteList = noteDao.findNoteListByPage(userId, index, pageSize, title, date, typeId, isDeleted);
 
         // 6. 将note集合设置到page对象中
         page.setDataList(noteList);
@@ -157,6 +157,35 @@ public class NoteService {
         return noteDao.findNoteCountByType(userId);
     }
 
+    /**
+     * 查询当前登录用户的云记数量，返回总记录数 （long类型）
+     * @param userId
+     * @param title
+     * @param date
+     * @param typeId
+     * @param isDeleted 是否查询回收站中的笔记：0-正常笔记，1-回收站中的笔记
+     * @return
+     */
+    public long findNoteCount(Integer userId, String title, String date, String typeId, int isDeleted) {
+        return noteDao.findNoteCount(userId, title, date, typeId, isDeleted);
+    }
+
+    /**
+     * 分页查询当前登录用户下当前页的数据列表，返回note集合
+     * @param userId
+     * @param index
+     * @param pageSize
+     * @param title
+     * @param date
+     * @param typeId
+     * @param isDeleted 是否查询回收站中的笔记：0-正常笔记，1-回收站中的笔记
+     * @return
+     */
+    public List<Note> findNoteListByPage(Integer userId, Integer index, Integer pageSize,
+                                         String title, String date, String typeId, int isDeleted) {
+        return noteDao.findNoteListByPage(userId, index, pageSize, title, date, typeId, isDeleted);
+    }
+
 
     /**
      * 查询云记详情
@@ -178,11 +207,11 @@ public class NoteService {
     }
 
     /**
-     * 删除云记
-         1. 判断参数
-         2. 调用Dao层的更新方法，返回受影响的行数
-         3. 判断受影响的行数是否大于0
-            如果大于0，返回1；否则返回0
+     * 删除云记（软删除）
+     *      1. 判断参数
+     *      2. 调用Dao层的更新方法，返回受影响的行数
+     *      3. 判断受影响的行数是否大于0
+     *         如果大于0，返回1；否则返回0
      * @param noteId
      * @return
      */
@@ -193,6 +222,76 @@ public class NoteService {
         }
         // 2. 调用Dao层的更新方法，返回受影响的行数
         int row = noteDao.deleteNoteById(noteId);
+        // 3. 判断受影响的行数是否大于0
+        if (row > 0) { //如果大于0，返回1；否则返回0
+            return 1;
+        }
+        return 0;
+    }
+
+    /**
+     * 恢复被删除的云记
+     *      1. 判断参数
+     *      2. 调用Dao层的更新方法，返回受影响的行数
+     *      3. 判断受影响的行数是否大于0
+     *         如果大于0，返回1；否则返回0
+     * @param noteId
+     * @return
+     */
+    public Integer recoverNote(String noteId) {
+        // 1. 判断参数
+        if (StrUtil.isBlank(noteId)) {
+            return 0;
+        }
+        // 2. 调用Dao层的更新方法，返回受影响的行数
+        int row = noteDao.recoverNoteById(noteId);
+        // 3. 判断受影响的行数是否大于0
+        if (row > 0) { //如果大于0，返回1；否则返回0
+            return 1;
+        }
+        return 0;
+    }
+
+    /**
+     * 设置笔记的置顶状态
+     *      1. 判断参数
+     *      2. 调用Dao层的更新方法，返回受影响的行数
+     *      3. 判断受影响的行数是否大于0
+     *         如果大于0，返回1；否则返回0
+     * @param noteId
+     * @param isTop 0-未置顶，1-置顶
+     * @return
+     */
+    public Integer setNoteTop(String noteId, int isTop) {
+        // 1. 判断参数
+        if (StrUtil.isBlank(noteId)) {
+            return 0;
+        }
+        // 2. 调用Dao层的更新方法，返回受影响的行数
+        int row = noteDao.setNoteTop(noteId, isTop);
+        // 3. 判断受影响的行数是否大于0
+        if (row > 0) { //如果大于0，返回1；否则返回0
+            return 1;
+        }
+        return 0;
+    }
+
+    /**
+     * 彻底删除笔记
+     *      1. 判断参数
+     *      2. 调用Dao层的删除方法，返回受影响的行数
+     *      3. 判断受影响的行数是否大于0
+     *         如果大于0，返回1；否则返回0
+     * @param noteId
+     * @return
+     */
+    public Integer deleteNoteForever(String noteId) {
+        // 1. 判断参数
+        if (StrUtil.isBlank(noteId)) {
+            return 0;
+        }
+        // 2. 调用Dao层的删除方法，返回受影响的行数
+        int row = noteDao.deleteNoteForever(noteId);
         // 3. 判断受影响的行数是否大于0
         if (row > 0) { //如果大于0，返回1；否则返回0
             return 1;

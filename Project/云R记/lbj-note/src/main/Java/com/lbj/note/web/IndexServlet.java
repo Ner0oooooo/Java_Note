@@ -52,8 +52,20 @@ public class IndexServlet extends HttpServlet {
             noteList(request, response, null, null, null);
         }
 
+        // 如果是回收站请求，单独处理
+        if ("recycle".equals(actionName)) { // 回收站
+            // 设置导航高亮
+            request.setAttribute("menu_page", "recycle");
+            // 分页查询回收站中的云记列表
+            recycleNoteList(request, response);
+        }
+
         // 设置首页动态包含的页面
-        request.setAttribute("changePage", "note/list.jsp");
+        if (!"recycle".equals(actionName)) {
+            request.setAttribute("changePage", "note/list.jsp");
+        } else {
+            request.setAttribute("changePage", "note/recycle.jsp");
+        }
         // 请求转发到 index.jsp
         request.getRequestDispatcher("index.jsp").forward(request, response);
     }
@@ -80,7 +92,7 @@ public class IndexServlet extends HttpServlet {
         User user = (User) request.getSession().getAttribute("user");
 
         // 3. 调用Service层查询方法，返回Page对象
-        Page<Note> page = new NoteService().findNoteListByPage(pageNum, pageSize, user.getUserId(), title, date, typeId);
+        Page<Note> page = new NoteService().findNoteListByPage(pageNum, pageSize, user.getUserId(), title, date, typeId, 0);
 
         // 4. 将page对象设置到request作用域中
         request.setAttribute("page", page);
@@ -97,6 +109,30 @@ public class IndexServlet extends HttpServlet {
         // 设置集合存放在requst作用域中
         request.getSession().setAttribute("typeInfo", typeInfo);
 
+    }
+
+    /**
+     * 分页查询回收站中的云记列表
+         1. 接收参数 （当前页、每页显示的数量）
+         2. 获取Session作用域中的user对象
+         3. 调用Service层查询方法，返回Page对象
+         4. 将page对象设置到request作用域中
+     * @param request
+     * @param response
+     */
+    private void recycleNoteList(HttpServletRequest request, HttpServletResponse response) {
+        // 1. 接收参数 （当前页、每页显示的数量）
+        String pageNum = request.getParameter("pageNum");
+        String pageSize = request.getParameter("pageSize");
+
+        // 2. 获取Session作用域中的user对象
+        User user = (User) request.getSession().getAttribute("user");
+
+        // 3. 调用Service层查询方法，返回Page对象（查询回收站中的笔记，isDeleted=1）
+        Page<Note> page = new NoteService().findNoteListByPage(pageNum, pageSize, user.getUserId(), null, null, null, 1);
+
+        // 4. 将page对象设置到request作用域中
+        request.setAttribute("page", page);
     }
 }
 

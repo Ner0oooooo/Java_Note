@@ -54,16 +54,18 @@ public class NoteDao {
      * @param title
      * @param date
      * @param typeId
+     * @param isDeleted 是否查询回收站中的笔记：0-正常笔记，1-回收站中的笔记
      * @return
      */
-    public long findNoteCount(Integer userId, String title, String date, String typeId) {
+    public long findNoteCount(Integer userId, String title, String date, String typeId, int isDeleted) {
         // 1. 定义SQL语句
         String sql = "SELECT count(1) FROM tb_note n INNER JOIN " +
                 " tb_note_type t on n.typeId = t.typeId " +
-                " WHERE userId = ? ";
+                " WHERE userId = ? and isDeleted = ? ";
         // 2. 设置参数
         List<Object> params = new ArrayList<>();
         params.add(userId);
+        params.add(isDeleted);
 
         // 判断条件查询的参数是否为空(若查询的参数不为空 则拼接sql语句 并设置所需要的参数)
         if (!StrUtil.isBlank(title)) { // 标题查询
@@ -98,16 +100,19 @@ public class NoteDao {
      * @param pageSize
      * @param title
      * @param date
+     * @param typeId
+     * @param isDeleted 是否查询回收站中的笔记：0-正常笔记，1-回收站中的笔记
      * @return
      */
     public List<Note> findNoteListByPage(Integer userId, Integer index, Integer pageSize,
-                                         String title, String date, String typeId) {
+                                         String title, String date, String typeId, int isDeleted) {
         // 定义SQL语句
-        String sql = "SELECT noteId,title,pubTime,n.typeId FROM tb_note n INNER JOIN " +
-                " tb_note_type t on n.typeId = t.typeId WHERE userId = ? ";
+        String sql = "SELECT noteId,title,pubTime,n.typeId,isTop FROM tb_note n INNER JOIN " +
+                " tb_note_type t on n.typeId = t.typeId WHERE userId = ? and isDeleted = ? ";
         // 设置参数
         List<Object> params = new ArrayList<>();
         params.add(userId);
+        params.add(isDeleted);
 
 
         // 判断条件查询的参数是否为空 （如果查询的参数不为空，则拼接sql语句，并设置所需要的参数）
@@ -128,8 +133,8 @@ public class NoteDao {
             params.add(typeId);
         }
 
-        // 拼接分页的sql语句（limit语句需要写在sql语句最后）
-        sql += " order by pubTime desc limit ?,?";
+        // 拼接排序的sql语句，置顶的笔记排在前面
+        sql += " order by isTop desc, pubTime desc limit ?,?";
         params.add(index);
         params.add(pageSize);
 
@@ -202,11 +207,70 @@ public class NoteDao {
     }
 
     /**
-     * 通过noteid删除云记记录，返回受影响的行数
+     * 通过noteid软删除云记记录，返回受影响的行数
      * @param noteId
      * @return
      */
     public int deleteNoteById(String noteId) {
+        // 定义 sql 语句
+        String sql = "update tb_note set isDeleted = 1 where noteId = ?";
+
+        // 设置参数
+        List<Object> params = new ArrayList<>();
+        params.add(noteId);
+
+        // 调用BaseDao
+        int row = BaseDao.executeUpdate(sql, params);
+
+        return row;
+    }
+
+    /**
+     * 恢复被删除的云记记录，返回受影响的行数
+     * @param noteId
+     * @return
+     */
+    public int recoverNoteById(String noteId) {
+        // 定义 sql 语句
+        String sql = "update tb_note set isDeleted = 0 where noteId = ?";
+
+        // 设置参数
+        List<Object> params = new ArrayList<>();
+        params.add(noteId);
+
+        // 调用BaseDao
+        int row = BaseDao.executeUpdate(sql, params);
+
+        return row;
+    }
+
+    /**
+     * 设置笔记的置顶状态
+     * @param noteId
+     * @param isTop 0-未置顶，1-置顶
+     * @return
+     */
+    public int setNoteTop(String noteId, int isTop) {
+        // 定义 sql 语句
+        String sql = "update tb_note set isTop = ? where noteId = ?";
+
+        // 设置参数
+        List<Object> params = new ArrayList<>();
+        params.add(isTop);
+        params.add(noteId);
+
+        // 调用BaseDao
+        int row = BaseDao.executeUpdate(sql, params);
+
+        return row;
+    }
+
+    /**
+     * 彻底删除笔记记录
+     * @param noteId
+     * @return
+     */
+    public int deleteNoteForever(String noteId) {
         // 定义 sql 语句
         String sql = "delete from tb_note where noteId = ?";
 
