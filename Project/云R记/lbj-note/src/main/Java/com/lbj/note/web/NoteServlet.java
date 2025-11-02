@@ -39,6 +39,15 @@ public class NoteServlet extends HttpServlet {
         } else if ("delete".equals(actionName)) {
             // 删除云记
             noteDelete(request, response);
+        } else if ("setTop".equals(actionName)) {
+            // 设置笔记置顶
+            setNoteTop(request, response);
+        } else if ("recover".equals(actionName)) {
+            // 恢复笔记
+            recoverNote(request, response);
+        } else if ("deleteForever".equals(actionName)) {
+            // 彻底删除笔记
+            deleteNoteForever(request, response);
         }
     }
 
@@ -56,6 +65,67 @@ public class NoteServlet extends HttpServlet {
 
         // 2. 调用Service层删除方法，返回状态码 （1=成功，0=失败）
         Integer code = noteService.deleteNote(noteId);
+
+        // 3. 通过流将结果响应给ajax的回调函数 （输出字符串）
+        response.getWriter().write(code + "");
+        response.getWriter().close();
+    }
+
+    /**
+     * 设置笔记置顶
+         1. 接收参数 （noteId和isTop）
+         2. 调用Service层设置置顶方法，返回状态码 （1=成功，0=失败）
+         3. 通过流将结果响应给ajax的回调函数 （输出字符串）
+     * @param request
+     * @param response
+     */
+    private void setNoteTop(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        // 1. 接收参数 （noteId和isTop）
+        String noteId = request.getParameter("noteId");
+        String isTopStr = request.getParameter("isTop");
+
+        // 2. 调用Service层设置置顶方法，返回状态码 （1=成功，0=失败）
+        Integer code = noteService.setNoteTop(noteId, Integer.parseInt(isTopStr));
+
+        // 3. 通过流将结果响应给ajax的回调函数 （输出字符串）
+        response.getWriter().write(code + "");
+        response.getWriter().close();
+    }
+
+    /**
+     * 恢复笔记
+         1. 接收参数 （noteId）
+         2. 调用Service层恢复方法，返回状态码 （1=成功，0=失败）
+         3. 通过流将结果响应给ajax的回调函数 （输出字符串）
+     * @param request
+     * @param response
+     */
+    private void recoverNote(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        // 1. 接收参数 （noteId）
+        String noteId = request.getParameter("noteId");
+
+        // 2. 调用Service层恢复方法，返回状态码 （1=成功，0=失败）
+        Integer code = noteService.recoverNote(noteId);
+
+        // 3. 通过流将结果响应给ajax的回调函数 （输出字符串）
+        response.getWriter().write(code + "");
+        response.getWriter().close();
+    }
+
+    /**
+     * 彻底删除笔记
+         1. 接收参数 （noteId）
+         2. 调用Service层彻底删除方法，返回状态码 （1=成功，0=失败）
+         3. 通过流将结果响应给ajax的回调函数 （输出字符串）
+     * @param request
+     * @param response
+     */
+    private void deleteNoteForever(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        // 1. 接收参数 （noteId）
+        String noteId = request.getParameter("noteId");
+
+        // 2. 调用Service层彻底删除方法，返回状态码 （1=成功，0=失败）
+        Integer code = noteService.deleteNoteForever(noteId);
 
         // 3. 通过流将结果响应给ajax的回调函数 （输出字符串）
         response.getWriter().write(code + "");

@@ -10,6 +10,8 @@ public class Note {
     private Date pubTime; //云记发布时间
     private Float lon; // 经度
     private Float lat; // 纬度
+    private Integer isDeleted; // 软删除标记：0-未删除，1-已删除
+    private Integer isTop; // 置顶标记：0-未置顶，1-置顶
 
     private String typeName;
 
@@ -46,6 +48,14 @@ public class Note {
         return lat;
     }
 
+    public Integer getIsDeleted() {
+        return isDeleted;
+    }
+
+    public Integer getIsTop() {
+        return isTop;
+    }
+
     // setter()方法
     public void setNoteId(Integer noteId) {
         this.noteId = noteId;
@@ -77,5 +87,13 @@ public class Note {
 
     public void setLat(Float lat) {
         this.lat = lat;
+    }
+
+    public void setIsDeleted(Integer isDeleted) {
+        this.isDeleted = isDeleted;
+    }
+
+    public void setIsTop(Integer isTop) {
+        this.isTop = isTop;
     }
 }

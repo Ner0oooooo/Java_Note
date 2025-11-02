@@ -85,3 +85,5 @@
 0:0:0:0:0:0:0:1 - - [02/Nov/2025:11:13:08 +0800] "GET /note/statics/ueditor/themes/default/css/ueditor.css HTTP/1.1" 200 45662 http-bio-1234-exec-6 6
 0:0:0:0:0:0:0:1 - - [02/Nov/2025:11:13:08 +0800] "GET /note/statics/ueditor/lang/zh-cn/zh-cn.js HTTP/1.1" 200 30020 http-bio-1234-exec-5 8
 0:0:0:0:0:0:0:1 - - [02/Nov/2025:11:13:08 +0800] "GET /note/statics/ueditor/jsp/controller.jsp?action=config&&noCache=1762053188261 HTTP/1.1" 500 2821 http-bio-1234-exec-1 116
+0:0:0:0:0:0:0:1 - - [02/Nov/2025:11:57:11 +0800] "GET /note/statics/images/banner-bg1.jpg HTTP/1.1" 304 - http-bio-1234-exec-1 28
+0:0:0:0:0:0:0:1 - - [02/Nov/2025:11:58:22 +0800] "POST /note/user HTTP/1.1" 302 - http-bio-1234-exec-3 472

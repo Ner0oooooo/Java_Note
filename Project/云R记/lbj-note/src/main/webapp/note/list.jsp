@@ -19,7 +19,11 @@
                     <c:forEach items="${page.dataList}" var="item">
                         <li>
                             『<fmt:formatDate value="${item.pubTime}" pattern="yyyy-MM-dd"/> 』
+                            <c:if test="${item.isTop == 1}">[置顶]</c:if>
                             <a href="note?actionName=detail&noteId=${item.noteId}">${item.title}</a>
+                            <button onclick="setTop(${item.noteId}, ${item.isTop})" class="btn btn-sm ${item.isTop == 1 ? 'btn-default' : 'btn-primary'}">
+                                ${item.isTop == 1 ? '取消置顶' : '置顶'}
+                            </button>
                         </li>
                     </c:forEach>
                 </ul>
@@ -53,4 +57,24 @@
             </nav>
         </c:if>
     </div>
+    <script>
+        function setTop(noteId, isTop) {
+            // 发送AJAX请求设置置顶状态
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', 'note?actionName=setTop', true);
+            xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4 && xhr.status === 200) {
+                    var code = parseInt(xhr.responseText);
+                    if (code === 1) {
+                        // 更新按钮状态
+                        location.reload(); // 刷新页面以显示最新状态
+                    } else {
+                        alert('操作失败');
+                    }
+                }
+            };
+            xhr.send('noteId=' + noteId + '&isTop=' + (isTop === 1 ? 0 : 1));
+        }
+    </script>
 </div>
