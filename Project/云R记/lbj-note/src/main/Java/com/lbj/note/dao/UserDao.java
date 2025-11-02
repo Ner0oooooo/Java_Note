@@ -125,4 +125,38 @@ public class UserDao {
         int row = BaseDao.executeUpdate(sql, params);
         return row;
     }
+
+    /**
+     * 通过用户ID查询用户对象
+     * @param userId 用户ID
+     * @return 用户对象
+     */
+    public User queryUserById(Integer userId) {
+        // 1. 定义SQL语句
+        String sql = "select * from tb_user where userId = ?";
+        // 2. 设置参数集合
+        List<Object> params = new ArrayList<>();
+        params.add(userId);
+        // 3. 调用BaseDao的查询方法
+        User user = (User) BaseDao.queryRow(sql, params, User.class);
+        return user;
+    }
+
+    /**
+     * 通过用户ID更新用户密码
+     * @param newPwd 新密码
+     * @param userId 用户ID
+     * @return 受影响的行数
+     */
+    public int updatePwd(String newPwd, Integer userId) {
+        // 1. 定义SQL语句
+        String sql = "update tb_user set upwd = ? where userId = ?";
+        // 2. 设置参数集合
+        List<Object> params = new ArrayList<>();
+        params.add(newPwd);
+        params.add(userId);
+        // 3. 调用BaseDao的更新方法，返回受影响的行数
+        int row = BaseDao.executeUpdate(sql, params);
+        return row;
+    }
 }

@@ -196,4 +196,74 @@ public class UserService {
         // 8. 返回resultInfo对象
         return resultInfo;
     }
+
+    /**
+     * 修改密码
+     *      1. 验证原密码是否为空
+     *      2. 验证新密码是否为空
+     *      3. 调用Dao层的方法，根据用户ID查询用户对象
+     *      4. 验证用户对象是否存在
+     *      5. 验证原密码是否正确
+     *      6. 加密新密码
+     *      7. 调用Dao层的方法，更新密码
+     *      8. 返回ResultInfo对象
+     *
+     * @param oldPwd 原密码
+     * @param newPwd 新密码
+     * @param userId 用户ID
+     * @return ResultInfo对象
+     */
+    public ResultInfo<User> updatePwd(String oldPwd, String newPwd, Integer userId) {
+        ResultInfo<User> resultInfo = new ResultInfo<>();
+
+        // 1. 验证原密码是否为空
+        if (StrUtil.isBlank(oldPwd)) {
+            resultInfo.setCode(0);
+            resultInfo.setMsg("原密码不能为空！");
+            return resultInfo;
+        }
+
+        // 2. 验证新密码是否为空
+        if (StrUtil.isBlank(newPwd)) {
+            resultInfo.setCode(0);
+            resultInfo.setMsg("新密码不能为空！");
+            return resultInfo;
+        }
+
+        // 3. 调用Dao层的方法，根据用户ID查询用户对象
+        User user = userDao.queryUserById(userId);
+
+        // 4. 验证用户对象是否存在
+        if (user == null) {
+            resultInfo.setCode(0);
+            resultInfo.setMsg("用户不存在！");
+            return resultInfo;
+        }
+
+        // 5. 验证原密码是否正确
+        oldPwd = DigestUtil.md5Hex(oldPwd);
+        if (!oldPwd.equals(user.getUpwd())) {
+            resultInfo.setCode(0);
+            resultInfo.setMsg("原密码不正确！");
+            return resultInfo;
+        }
+
+        // 6. 加密新密码
+        newPwd = DigestUtil.md5Hex(newPwd);
+
+        // 7. 调用Dao层的方法，更新密码
+        int row = userDao.updatePwd(newPwd, userId);
+
+        // 8. 判断受影响的行数
+        if (row > 0) {
+            resultInfo.setCode(1);
+            resultInfo.setMsg("密码修改成功！");
+        } else {
+            resultInfo.setCode(0);
+            resultInfo.setMsg("密码修改失败！");
+        }
+
+        // 9. 返回ResultInfo对象
+        return resultInfo;
+    }
 }
