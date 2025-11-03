@@ -257,4 +257,41 @@ public class NoteService {
 
         return resultInfo;
     }
+    
+    /**
+     * 通过类型查询对应的云记数量
+     * @param userId
+     * @return
+     */
+    public ResultInfo<Map<String, Object>> queryNoteCountByType(Integer userId) {
+        ResultInfo<Map<String, Object>> resultInfo = new ResultInfo<>();
+
+        // 通过类型分类查询云记数量
+        List<NoteVo> noteVos = noteDao.findNoteCountByType(userId);
+
+        // 判断集合是否存在
+        if (noteVos != null && noteVos.size() > 0) {
+            // 得到类型名称
+            List<String> typeNameList = new ArrayList<>();
+            // 得到云记集合
+            List<Integer> noteCountList = new ArrayList<>();
+
+            // 遍历类型分组集合
+            for (NoteVo noteVo : noteVos) {
+                typeNameList.add(noteVo.getGroupName());
+                noteCountList.add((int)noteVo.getNoteCount());
+            }
+
+            // 准备Map对象，封装对应的类型与云记数量
+            Map<String, Object> map = new HashMap<>();
+            map.put("typeNameArray", typeNameList);
+            map.put("dataArray", noteCountList);
+
+            // 将 map对象设置到ResultInfo对象中
+            resultInfo.setCode(1);
+            resultInfo.setResult(map);
+        }
+
+        return resultInfo;
+    }
 }
