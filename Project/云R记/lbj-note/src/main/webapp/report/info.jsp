@@ -5,9 +5,17 @@
         <div class="data_list_title"><span class="glyphicon glyphicon-signal"></span>&nbsp;数据报表 </div>
         <div class="container-fluid">
             <div class="row" style="padding-top: 20px;">
-                <div class="col-md-12">
+                <div class="col-md-6">
                     <%-- 柱状图的容器 --%>
                     <div id="monthChart" style="height: 500px"></div>
+                </div>
+                <div class="col-md-6">
+                    <%-- 饼图的容器 --%>
+                    <div id="typeChart" style="height: 500px"></div>
+                </div>
+            </div>
+            <div class="row" style="padding-top: 20px;">
+                <div class="col-md-12">
                     <%-- 百度地图的加载 --%>
                     <h3 align="center">用户地区分布图</h3>
                     <%-- 百度地图的容器 --%>
@@ -49,6 +57,28 @@
                 var dataArray = result.result.dataArray;
                 // 加载柱状图
                 loadMonthChart(monthArray, dataArray);
+            }
+        }
+    });
+    
+    /**
+     * 通过类型查询对应的云记数量
+     */
+    $.ajax({
+        type:"get",
+        url:"report",
+        data:{
+            actionName:"type"
+        },
+        success:function (result) {
+            console.log(result);
+            if (result.code == 1) {
+                // 得到类型名称
+                var typeNameArray = result.result.typeNameArray;
+                // 得到类型对应的云记数量
+                var dataArray = result.result.dataArray;
+                // 加载饼图
+                loadTypeChart(typeNameArray, dataArray);
             }
         }
     });
@@ -179,6 +209,73 @@
         }
     });
 
+    /**
+     * 加载饼图
+     */
+    function loadTypeChart(typeNameArray, dataArray) {
+        // 基于准备好的dom，初始化echarts实例
+        var myChart = echarts.init(document.getElementById('typeChart'));
+
+        // 准备饼图数据
+        var pieData = [];
+        for (var i = 0; i < typeNameArray.length; i++) {
+            pieData.push({
+                name: typeNameArray[i],
+                value: dataArray[i]
+            });
+        }
+
+        // 指定图表的配置项和数据
+        var option = {
+            // 标题
+            title: {
+                text: '分类占比',  // 主标题
+                subtext: '通过类型查询对应的云记数量',  // 副标题
+                left: 'center'  // 标题对齐方式，center表示居中
+            },
+            // 提示框
+            tooltip: {
+                trigger: 'item',
+                formatter: '{a} <br/>{b}: {c} ({d}%)'
+            },
+            // 图例
+            legend: {
+                orient: 'vertical',
+                left: 'left',
+                data: typeNameArray
+            },
+            // 系列
+            series: [
+                {
+                    name: '云记数量',
+                    type: 'pie',
+                    radius: '55%',
+                    center: ['50%', '60%'],
+                    data: pieData,
+                    avoidLabelOverlap: false,
+                    label: {
+                        show: true,
+                        position: 'inside',
+                        formatter: '{b}: {d}%'
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: '18',
+                            fontWeight: 'bold'
+                        }
+                    },
+                    labelLine: {
+                        show: false
+                    }
+                }
+            ]
+        };
+        
+        // 使用刚指定的配置项和数据显示图表
+        myChart.setOption(option);
+    }
+    
     /**
      * 加载百度地图
      */

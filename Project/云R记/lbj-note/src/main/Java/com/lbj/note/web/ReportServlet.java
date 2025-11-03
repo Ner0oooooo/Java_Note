@@ -38,6 +38,9 @@ public class ReportServlet extends HttpServlet {
         } else if ("location".equals(actionName)) {
             // 查询用户发布云记时的坐标
             queryNoteLonAndLat(request, response);
+        } else if ("type".equals(actionName)) {
+            // 通过类型查询对应的云记数量
+            queryNoteCountByType(request, response);
         }
     }
 
@@ -53,6 +56,20 @@ public class ReportServlet extends HttpServlet {
         // 调用Service层的查询方法，返回ResultInfo对象
         ResultInfo<List<Note>> resultInfo = noteService.queryNoteLonAndLat(user.getUserId());
         // 将ResultInfo对象转换成JSON格式的字符串，响应给AJAX的回调函数
+        JsonUtil.toJson(response, resultInfo);
+    }
+    
+    /**
+     * 通过类型查询对应的云记数量
+     * @param request
+     * @param response
+     */
+    private void queryNoteCountByType(HttpServletRequest request, HttpServletResponse response) {
+        // 从Session作用域中获取用户对象
+        User user = (User) request.getSession().getAttribute("user");
+        // 调用Service层的查询方法 返回ResultInfo对象
+        ResultInfo<Map<String, Object>> resultInfo = noteService.queryNoteCountByType(user.getUserId());
+        // 将ResultInfo对象转换成JSON格式的字符串，相应给ajax的回调函数
         JsonUtil.toJson(response, resultInfo);
     }
 
